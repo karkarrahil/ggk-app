@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(python -m pip install openpyxl -q 2>&1)",
+      "PowerShell($cands = @\\(\"py\",\"python3\"\\); foreach\\($c in $cands\\){ try { & $c -c \"import openpyxl,sys;print\\(sys.executable, openpyxl.__version__\\)\" } catch { Write-Output \"$c failed\" } }; Write-Output \"--- where pip ---\"; \\(Get-Command pip -ErrorAction SilentlyContinue\\).Source)",
+      "PowerShell(node --version)",
+      "PowerShell(npm --version)",
+      "PowerShell(npx --version)",
+      "PowerShell(Get-ChildItem -Force \"D:\\\\ggk-nextjs-final\" | Select-Object Name; Write-Output \"--- app ---\"; Get-ChildItem \"D:\\\\ggk-nextjs-final\\\\app\" | Select-Object Name; Write-Output \"--- versions ---\"; \\(Get-Content \"D:\\\\ggk-nextjs-final\\\\package.json\"\\))",
+      "PowerShell(npm install mongoose next-auth formik yup bcryptjs @tanstack/react-query 2>&1)",
+      "PowerShell(npm install -D @types/bcryptjs 2>&1)",
+      "PowerShell(npx --yes shadcn@latest init -d -y 2>&1)",
+      "PowerShell(npx --yes shadcn@latest add button input label card form sonner -y 2>&1)",
+      "PowerShell(node -e \"const p=require\\('./node_modules/next-auth/package.json'\\); console.log\\('next-auth', p.version\\); console.log\\('mongoose', require\\('./node_modules/mongoose/package.json'\\).version\\); console.log\\('formik', require\\('./node_modules/formik/package.json'\\).version\\); console.log\\('yup', require\\('./node_modules/yup/package.json'\\).version\\)\")",
+      "PowerShell(npx tsc --noEmit 2>&1 | Select-Object -First 40; Write-Output \"EXIT: $LASTEXITCODE\")",
+      "PowerShell(node -e \"const m=require\\('mongoose'\\);\\(async\\(\\)=>{await m.connect\\('mongodb://127.0.0.1:27017/ggk-shift-tracker'\\);const r=await m.connection.collection\\('users'\\).deleteOne\\({email:'smoketest@example.com'}\\);console.log\\('deleted',r.deletedCount\\);await m.disconnect\\(\\);}\\)\\(\\)\")",
+      "PowerShell(node 'D:\\\\ggk-nextjs-final\\\\design\\\\_extract.mjs' 2>&1)",
+      "PowerShell(npx tsc --noEmit 2>&1 | Select-Object -First 30; Write-Output \"TSC EXIT: $LASTEXITCODE\")",
+      "PowerShell(npm run build 2>&1)",
+      "PowerShell(npm install recharts exceljs nodemailer 2>&1)",
+      "PowerShell(npm install -D @types/nodemailer 2>&1)",
+      "PowerShell(npx tsc --noEmit 2>&1 | Select-Object -First 20; Write-Output \"TSC EXIT: $LASTEXITCODE\")"
+    ]
+  }
+}
