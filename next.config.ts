@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Ensure the Excel template is bundled into the serverless functions that
+  // read it at runtime (Vercel doesn't trace files opened via a dynamic path).
+  outputFileTracingIncludes: {
+    "/api/export": ["./templates/**"],
+    "/api/email": ["./templates/**"],
+  },
 };
 
 export default nextConfig;
