@@ -1,20 +1,22 @@
 /**
  * Pay-period logic.
  *
- * The company's invoices are CONTIGUOUS 14-day cycles. Observed boundaries from
- * the real spreadsheets: 21 Apr–4 May, 5 May–18 May, 19 May–1 Jun, 2 Jun–15 Jun
- * (a 14-day stride). We anchor on 2025-04-21 so generated periods line up exactly
- * with the company's existing cycle. INVOICE_BASE is set so the 2 Jun–15 Jun
- * period resolves to invoice #3020 (its value in the source file).
+ * The company runs CONTIGUOUS 14-day (fortnightly) cycles. Per their official
+ * notice, recent/upcoming cycles are:
+ *   7 Apr–20 Apr, 21 Apr–4 May, 5 May–18 May, 19 May–1 Jun,
+ *   2 Jun–15 Jun, 16 Jun–29 Jun  (each ends on a Monday; all 2026).
+ * We anchor on a confirmed cycle start (2 Jun 2026) so every generated period
+ * lines up exactly with the company calendar. INVOICE_BASE is set so the
+ * 2 Jun–15 Jun period resolves to invoice #3020 (its value in the source file).
  *
- * (The brief calls these "15-day" cycles; the actual data is fortnightly, so we
- * follow the data to keep exports matching the company format. Both ANCHOR and
- * INVOICE_BASE are constants here and can be tuned if the company shifts cadence.)
+ * (The original brief called these "15-day" cycles; the company's actual cadence
+ * is fortnightly, so we follow the company calendar. ANCHOR/INVOICE_BASE are
+ * constants here and can be tuned if the company ever shifts cadence.)
  */
 
 export const PERIOD_DAYS = 14;
-const ANCHOR = Date.UTC(2025, 3, 21); // 2025-04-21
-const INVOICE_BASE = 3017; // period index 3 (2 Jun 2025) -> 3020
+const ANCHOR = Date.UTC(2026, 5, 2); // 2026-06-02 (confirmed cycle start)
+const INVOICE_BASE = 3020; // index 0 (2 Jun–15 Jun) -> invoice #3020
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** Parse a yyyy-mm-dd string to a UTC midnight timestamp. */
