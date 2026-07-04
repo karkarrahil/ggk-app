@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { IconCopy, IconTrash } from "@/components/app/icons";
 import { calculateTotalHours } from "@/lib/calculations";
 import { describeDate, formatTime12, formatHours } from "@/lib/format";
+import { sydneyTodayISO } from "@/lib/payPeriod";
 import type { Shift } from "@/types";
 
 type Draft = {
@@ -23,10 +24,6 @@ interface ShiftsResponse {
   shifts: Shift[];
 }
 
-function todayISO() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 async function jsonFetch(url: string, init?: RequestInit) {
   const res = await fetch(url, init);
   const data = await res.json().catch(() => ({}));
@@ -37,7 +34,7 @@ async function jsonFetch(url: string, init?: RequestInit) {
 export function ShiftManager() {
   const qc = useQueryClient();
   const [draft, setDraft] = useState<Draft>({
-    date: todayISO(),
+    date: sydneyTodayISO(),
     startTime: "",
     endTime: "",
     description: "",
@@ -115,7 +112,7 @@ export function ShiftManager() {
   });
 
   function resetDraft() {
-    setDraft({ date: todayISO(), startTime: "", endTime: "", description: "" });
+    setDraft({ date: sydneyTodayISO(), startTime: "", endTime: "", description: "" });
     setEditingId(null);
   }
 
@@ -140,7 +137,7 @@ export function ShiftManager() {
   function duplicateShift(s: Shift) {
     setEditingId(null);
     setDraft({
-      date: todayISO(),
+      date: sydneyTodayISO(),
       startTime: s.startTime,
       endTime: s.endTime,
       description: s.description ?? "",
