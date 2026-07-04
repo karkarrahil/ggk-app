@@ -29,6 +29,24 @@ function toISODate(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
+/**
+ * Today's date as yyyy-mm-dd in Australia/Sydney, regardless of the server's
+ * or client's own timezone. The company operates on Sydney local time, so
+ * pay periods and default shift dates must be anchored to it — using
+ * `Date.toISOString()` (UTC) instead makes the date roll over up to ~11h
+ * early for Sydney users, showing "yesterday" for most of their morning.
+ */
+export function sydneyTodayISO(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Australia/Sydney",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
 export interface PayPeriodInfo {
   /** Zero-based index of the period since the anchor date. */
   index: number;
@@ -56,13 +74,13 @@ export function getPayPeriodByIndex(index: number): PayPeriodInfo {
 }
 
 export function getCurrentPayPeriod(now: Date = new Date()): PayPeriodInfo {
-  return getPayPeriodForDate(now.toISOString().slice(0, 10));
+  return getPayPeriodForDate(sydneyTodayISO(now));
 }
 
 /** Days remaining (inclusive of today) in the period containing `now`. */
 export function daysRemaining(period: PayPeriodInfo, now: Date = new Date()): number {
   const end = toUTC(period.endDate);
-  const today = toUTC(now.toISOString().slice(0, 10));
+  const today = toUTC(sydneyTodayISO(now));
   return Math.max(0, Math.round((end - today) / MS_PER_DAY) + 1);
 }
 

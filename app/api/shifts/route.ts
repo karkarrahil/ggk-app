@@ -4,7 +4,7 @@ import { getUserId } from "@/lib/session";
 import Shift from "@/models/Shift";
 import { calculateTotalHours } from "@/lib/calculations";
 import { ensurePayPeriod } from "@/lib/shiftService";
-import { getPayPeriodForDate, getPayPeriodByIndex } from "@/lib/payPeriod";
+import { getPayPeriodForDate, getPayPeriodByIndex, sydneyTodayISO } from "@/lib/payPeriod";
 
 function serializeShift(s: Record<string, unknown>) {
   return {
@@ -40,7 +40,7 @@ export async function GET(req: Request) {
   const period =
     indexParam !== null
       ? getPayPeriodByIndex(Number(indexParam))
-      : getPayPeriodForDate(new Date().toISOString().slice(0, 10));
+      : getPayPeriodForDate(sydneyTodayISO());
 
   const shifts = await Shift.find({
     userId,
