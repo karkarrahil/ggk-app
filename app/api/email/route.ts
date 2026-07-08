@@ -46,7 +46,7 @@ export async function POST(req: Request) {
 
   const wb = await buildInvoiceWorkbook(data.profile, data.period, data.shifts);
   const buffer = Buffer.from(await wb.xlsx.writeBuffer());
-  const fileName = invoiceFileName(data.period);
+  const fileName = invoiceFileName(data.profile, data.period);
   const periodLabel = formatPeriodSheet(data.period);
 
   try {

@@ -25,7 +25,7 @@ export async function GET(req: Request) {
     headers: {
       "Content-Type":
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="${invoiceFileName(data.period)}"`,
+      "Content-Disposition": `attachment; filename="${invoiceFileName(data.profile, data.period)}"`,
       "Cache-Control": "no-store",
     },
   });

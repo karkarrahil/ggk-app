@@ -113,6 +113,23 @@ export async function buildInvoiceWorkbook(
   return wb;
 }
 
-export function invoiceFileName(period: PayPeriodInfo): string {
-  return `GGK_Invoice_${period.invoiceNo}_${period.startDate}_to_${period.endDate}.xlsx`;
+const FILE_MONTHS = [
+  "jan", "feb", "mar", "apr", "may", "jun",
+  "jul", "aug", "sep", "oct", "nov", "dec",
+];
+
+/** "2026-06-02" -> "02_jun" */
+function slugDate(dateStr: string): string {
+  const [, m, d] = dateStr.split("-").map(Number);
+  return `${String(d).padStart(2, "0")}_${FILE_MONTHS[m - 1]}`;
+}
+
+/**
+ * "rahil's_pay_slip_02_jun_to_15_jun.xlsx" — matches the company's own
+ * naming convention (first name + possessive + date range).
+ */
+export function invoiceFileName(profile: ProfileInput, period: PayPeriodInfo): string {
+  const firstName = (profile.fullName || "shift").trim().split(/\s+/)[0].toLowerCase();
+  const safeName = firstName.replace(/[^a-z0-9]/gi, "") || "shift";
+  return `${safeName}'s_pay_slip_${slugDate(period.startDate)}_to_${slugDate(period.endDate)}.xlsx`;
 }
