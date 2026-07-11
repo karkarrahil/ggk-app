@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/export": ["./templates/**"],
     "/api/email": ["./templates/**"],
+    "/api/invoice-preview": ["./templates/**"],
   },
 };
 

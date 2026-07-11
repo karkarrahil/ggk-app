@@ -9,15 +9,50 @@ const TEMPLATE_PATH = path.join(process.cwd(), "templates", "invoice-template.xl
 // Data region in the template. The header/personal block (rows 1-9), the
 // Total Hours row (47, with =SUM(D11:D45)) and the purchases section are static
 // and are never rebuilt — we only fill header VALUES and the data rows below.
-const FIRST_DATA_ROW = 11;
-const LAST_DATA_ROW = 45;
+export const FIRST_DATA_ROW = 11;
+export const LAST_DATA_ROW = 45;
+export const TOTAL_ROW = 47;
 
-interface ShiftRow {
+export interface ShiftRow {
   date: string; // yyyy-mm-dd
   startTime: string; // HH:MM
   endTime: string; // HH:MM
   totalHours: number;
   description: string;
+}
+
+export interface AssignedRow {
+  row: number;
+  shift: ShiftRow;
+  /** Date is only shown on the first row of each date (matches Excel grouping). */
+  showDate: boolean;
+}
+
+/**
+ * Sorts shifts and assigns each to a template data row, exactly as written
+ * into the workbook by buildInvoiceWorkbook. Shared with lib/excelPreview.ts
+ * so the on-screen preview and the downloaded file can never disagree about
+ * which shift landed on which row.
+ */
+export function assignInvoiceRows(shifts: ShiftRow[]): AssignedRow[] {
+  const sorted = [...shifts].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime)
+  );
+
+  const assigned: AssignedRow[] = [];
+  let row = FIRST_DATA_ROW;
+  let lastDate = "";
+  for (const s of sorted) {
+    if (row > LAST_DATA_ROW) break; // template data region is full
+    const startMin = parseTimeToMinutes(s.startTime);
+    const endMin = parseTimeToMinutes(s.endTime);
+    if (startMin === null || endMin === null) continue;
+
+    assigned.push({ row, shift: s, showDate: s.date !== lastDate });
+    lastDate = s.date;
+    row++;
+  }
+  return assigned;
 }
 
 /** minutes -> Excel day fraction */
@@ -67,19 +102,8 @@ export async function buildInvoiceWorkbook(
     for (const col of styleCols) ws.getCell(`${col}${r}`).value = null;
   }
 
-  // Sort by date then start time, and write grouped by date (date shown once).
-  const sorted = [...shifts].sort(
-    (a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime)
-  );
-
-  let row = FIRST_DATA_ROW;
-  let lastDate = "";
-  for (const s of sorted) {
-    if (row > LAST_DATA_ROW) break; // template data region is full
-    const startMin = parseTimeToMinutes(s.startTime);
-    const endMin = parseTimeToMinutes(s.endTime);
-    if (startMin === null || endMin === null) continue;
-
+  // Write grouped by date (date shown once), sorted by date then start time.
+  for (const { row, shift: s, showDate } of assignInvoiceRows(shifts)) {
     for (const col of styleCols) {
       ws.getCell(`${col}${row}`).style = JSON.parse(
         JSON.stringify(templateStyles[col])
@@ -87,14 +111,15 @@ export async function buildInvoiceWorkbook(
     }
 
     // A: date — only on the first shift of each date (matches Excel grouping).
-    if (s.date !== lastDate) {
+    if (showDate) {
       const [y, m, d] = s.date.split("-").map(Number);
       ws.getCell(`A${row}`).value = new Date(y, m - 1, d, 12, 0, 0);
-      lastDate = s.date;
     } else {
       ws.getCell(`A${row}`).value = null;
     }
 
+    const startMin = parseTimeToMinutes(s.startTime)!;
+    const endMin = parseTimeToMinutes(s.endTime)!;
     ws.getCell(`B${row}`).value = dayFraction(startMin);
     ws.getCell(`C${row}`).value = dayFraction(endMin);
 
@@ -107,7 +132,6 @@ export async function buildInvoiceWorkbook(
     }
 
     ws.getCell(`E${row}`).value = s.description;
-    row++;
   }
 
   return wb;
