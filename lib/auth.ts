@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { dbConnect } from "@/lib/db";
 import User from "@/models/User";
 import Profile from "@/models/Profile";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt" },
@@ -17,13 +18,24 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) return null;
+        const email = credentials.email.toLowerCase().trim();
+
+        // Rate limit by IP and by email separately: an IP limit stops a
+        // single attacker hammering many accounts, an email limit stops a
+        // distributed attack (many IPs) targeting one account.
+        const ip = getClientIp(req);
+        const [ipLimit, emailLimit] = await Promise.all([
+          checkRateLimit(`login:ip:${ip}`, 20, 15 * 60 * 1000),
+          checkRateLimit(`login:email:${email}`, 10, 15 * 60 * 1000),
+        ]);
+        if (!ipLimit.allowed || !emailLimit.allowed) {
+          throw new Error("RateLimited");
+        }
 
         await dbConnect();
-        const user = await User.findOne({
-          email: credentials.email.toLowerCase().trim(),
-        });
+        const user = await User.findOne({ email });
         if (!user) return null;
 
         const valid = await bcrypt.compare(
@@ -31,6 +43,10 @@ export const authOptions: NextAuthOptions = {
           user.passwordHash
         );
         if (!valid) return null;
+
+        if (!user.emailVerified) {
+          throw new Error("EmailNotVerified");
+        }
 
         const profile = await Profile.findOne({ userId: user._id }).lean();
 

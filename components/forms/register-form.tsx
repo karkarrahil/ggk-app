@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Formik, Form } from "formik";
@@ -12,6 +13,25 @@ import { Label } from "@/components/ui/label";
 
 export function RegisterForm() {
   const router = useRouter();
+  const [awaitingVerification, setAwaitingVerification] = useState<string | null>(null);
+
+  if (awaitingVerification) {
+    return (
+      <div className="space-y-4 text-center">
+        <p className="text-sm text-ggk-muted">
+          We&apos;ve sent a verification link to{" "}
+          <span className="font-medium text-ggk-ink">{awaitingVerification}</span>.
+          Verify your email, then sign in.
+        </p>
+        <Link
+          href="/login"
+          className="font-medium text-primary hover:underline"
+        >
+          Back to sign in
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <Formik
@@ -35,7 +55,14 @@ export function RegisterForm() {
             return;
           }
 
-          // Auto sign-in, then send the new user to onboarding (Phase 3).
+          if (data.verificationRequired) {
+            setSubmitting(false);
+            setAwaitingVerification(values.email);
+            return;
+          }
+
+          // No SMTP configured — accounts are auto-verified, so keep the
+          // original auto sign-in -> onboarding flow.
           const signInRes = await signIn("credentials", {
             email: values.email,
             password: values.password,

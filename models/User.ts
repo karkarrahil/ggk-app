@@ -10,6 +10,11 @@ const userSchema = new Schema(
       trim: true,
     },
     passwordHash: { type: String, required: true },
+    emailVerified: { type: Boolean, default: false },
+    emailVerificationTokenHash: { type: String, default: null },
+    emailVerificationExpires: { type: Date, default: null },
+    passwordResetTokenHash: { type: String, default: null },
+    passwordResetExpires: { type: Date, default: null },
   },
   { timestamps: { createdAt: true, updatedAt: false } }
 );

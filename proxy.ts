@@ -2,7 +2,7 @@ import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
 
 export default withAuth(
-  function middleware(req) {
+  function proxy(req) {
     const { token } = req.nextauth;
     const { pathname } = req.nextUrl;
 
@@ -40,6 +40,6 @@ export default withAuth(
 // Protect everything except auth pages, NextAuth API, and static assets.
 export const config = {
   matcher: [
-    "/((?!login|register|api/auth|_next/static|_next/image|favicon.ico).*)",
+    "/((?!login|register|forgot-password|reset-password|verify-email|api/auth|_next/static|_next/image|favicon.ico).*)",
   ],
 };
