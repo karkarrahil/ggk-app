@@ -10,6 +10,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+async function resendVerification(email: string) {
+  try {
+    const res = await fetch("/api/auth/resend-verification", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    const data = await res.json().catch(() => ({}));
+    toast.success(data?.message ?? "Verification email sent.");
+  } catch {
+    toast.error("Couldn't resend the email. Please try again.");
+  }
+}
+
 export function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
@@ -28,6 +42,19 @@ export function LoginForm() {
         setSubmitting(false);
 
         if (res?.error) {
+          if (res.error === "EmailNotVerified") {
+            toast.error("Please verify your email before signing in.", {
+              action: {
+                label: "Resend",
+                onClick: () => resendVerification(values.email),
+              },
+            });
+            return;
+          }
+          if (res.error === "RateLimited") {
+            toast.error("Too many attempts. Please wait a few minutes and try again.");
+            return;
+          }
           toast.error("Invalid email or password.");
           return;
         }
@@ -56,7 +83,15 @@ export function LoginForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password">Password</Label>
+              <Link
+                href="/forgot-password"
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <Input
               id="password"
               name="password"

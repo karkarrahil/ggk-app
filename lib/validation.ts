@@ -19,6 +19,21 @@ export const registerSchema = Yup.object({
     .required("Please confirm your password"),
 });
 
+export const forgotPasswordSchema = Yup.object({
+  email: Yup.string()
+    .email("Enter a valid email")
+    .required("Email is required"),
+});
+
+export const resetPasswordSchema = Yup.object({
+  password: Yup.string()
+    .min(8, "At least 8 characters")
+    .required("Password is required"),
+  confirmPassword: Yup.string()
+    .oneOf([Yup.ref("password")], "Passwords must match")
+    .required("Please confirm your password"),
+});
+
 // Used at onboarding (Phase 3) and Settings (Phase 7).
 export const profileSchema = Yup.object({
   fullName: Yup.string().required("Full name is required"),
