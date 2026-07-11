@@ -4,6 +4,7 @@ import { Formik, Form } from "formik";
 import * as Yup from "yup";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -163,6 +164,18 @@ export function SettingsForm({ initialValues }: { initialValues: Values }) {
                 {fp.isSubmitting ? "Saving..." : "Save changes"}
               </Button>
             </div>
+
+            {/* Desktop already has sign out in the sidebar footer. */}
+            <Card title="Account" className="lg:hidden">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => signOut({ callbackUrl: "/login" })}
+              >
+                Sign out
+              </Button>
+            </Card>
           </Form>
         );
       }}
@@ -170,9 +183,17 @@ export function SettingsForm({ initialValues }: { initialValues: Values }) {
   );
 }
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
+function Card({
+  title,
+  children,
+  className,
+}: {
+  title: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="rounded-[14px] border border-ggk-line bg-ggk-card p-5">
+    <div className={`rounded-[14px] border border-ggk-line bg-ggk-card p-5 ${className ?? ""}`}>
       <div className="mb-3.5 text-[15px] font-extrabold text-ggk-ink">{title}</div>
       {children}
     </div>
