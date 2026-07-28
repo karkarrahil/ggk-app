@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { IconCopy, IconTrash } from "@/components/app/icons";
 import { calculateTotalHours } from "@/lib/calculations";
 import { describeDate, formatTime12, formatHours } from "@/lib/format";
-import { sydneyTodayISO } from "@/lib/payPeriod";
+import { sydneyTodayISO, formatPeriodLabel } from "@/lib/payPeriod";
 import type { Shift } from "@/types";
 
 type Draft = {
@@ -20,7 +20,7 @@ type Draft = {
 };
 
 interface ShiftsResponse {
-  period: { startDate: string; endDate: string; invoiceNo: number };
+  period: { startDate: string; endDate: string; invoiceNo: number; index: number };
   shifts: Shift[];
 }
 
@@ -31,8 +31,9 @@ async function jsonFetch(url: string, init?: RequestInit) {
   return data;
 }
 
-export function ShiftManager() {
+export function ShiftManager({ currentIndex }: { currentIndex: number }) {
   const qc = useQueryClient();
+  const [index, setIndex] = useState(currentIndex);
   const [draft, setDraft] = useState<Draft>({
     date: sydneyTodayISO(),
     startTime: "",
@@ -44,8 +45,8 @@ export function ShiftManager() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const { data, isLoading } = useQuery<ShiftsResponse>({
-    queryKey: ["shifts", "current"],
-    queryFn: () => jsonFetch("/api/shifts"),
+    queryKey: ["shifts", "period", index],
+    queryFn: () => jsonFetch(`/api/shifts?index=${index}`),
   });
 
   const { data: allSites } = useQuery<{ shifts: Shift[] }>({
@@ -318,14 +319,43 @@ export function ShiftManager() {
           </div>
         </div>
 
-        {/* This-period list */}
+        {/* Period list */}
         <div className="min-w-0 overflow-hidden rounded-[14px] border border-ggk-line bg-ggk-card">
-          <div className="flex items-center justify-between border-b border-ggk-line px-[18px] py-[15px]">
-            <div className="text-[14.5px] font-extrabold text-ggk-ink">
-              This period · {shifts.length} shift{shifts.length === 1 ? "" : "s"}
+          <div className="flex items-center justify-between gap-2 border-b border-ggk-line px-[18px] py-[15px]">
+            <div className="min-w-0">
+              <div className="text-[14.5px] font-extrabold text-ggk-ink">
+                {data?.period ? formatPeriodLabel(data.period) : "…"}
+                {index === currentIndex && (
+                  <span className="ml-1.5 font-mono text-[10.5px] font-bold text-ggk-blue">
+                    CURRENT
+                  </span>
+                )}
+              </div>
+              <div className="mt-0.5 text-[12px] text-ggk-muted">
+                {shifts.length} shift{shifts.length === 1 ? "" : "s"} ·{" "}
+                <span className="font-mono font-bold text-ggk-ink">
+                  {formatHours(totalHours)}h
+                </span>
+              </div>
             </div>
-            <div className="font-mono text-[13px] font-bold text-ggk-ink">
-              {formatHours(totalHours)}h total
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setIndex((i) => i - 1)}
+                title="Previous period"
+                className="flex h-8 w-8 items-center justify-center rounded-md border border-ggk-line bg-white text-ggk-muted hover:border-ggk-blue hover:text-ggk-blue"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                onClick={() => setIndex((i) => Math.min(currentIndex, i + 1))}
+                disabled={index === currentIndex}
+                title="Next period"
+                className="flex h-8 w-8 items-center justify-center rounded-md border border-ggk-line bg-white text-ggk-muted enabled:hover:border-ggk-blue enabled:hover:text-ggk-blue disabled:opacity-40"
+              >
+                ›
+              </button>
             </div>
           </div>
 
@@ -337,7 +367,7 @@ export function ShiftManager() {
             )}
             {!isLoading && groups.length === 0 && (
               <div className="p-10 text-center text-sm text-ggk-muted">
-                No shifts yet this period. Add your first one on the left.
+                No shifts in this period. Add one on the left.
               </div>
             )}
             {groups.map(([date, rows]) => {
