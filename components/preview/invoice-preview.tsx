@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { IconMail, IconDownload } from "@/components/app/icons";
 import { formatHours } from "@/lib/format";
 import type { PreviewGrid } from "@/lib/excelPreview";
@@ -73,6 +74,28 @@ function SheetTable({ grid }: { grid: PreviewGrid }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+/** Mimics the spreadsheet grid's column rhythm while /api/invoice-preview loads. */
+function SheetSkeleton() {
+  const cols = [180, 90, 90, 90, 420];
+  return (
+    <div className="min-w-[870px] space-y-1">
+      <Skeleton className="h-9 w-full" />
+      <div className="flex gap-1">
+        {cols.map((w, i) => (
+          <Skeleton key={i} className="h-7" style={{ width: w }} />
+        ))}
+      </div>
+      {Array.from({ length: 10 }).map((_, r) => (
+        <div key={r} className="flex gap-1">
+          {cols.map((w, i) => (
+            <Skeleton key={i} className="h-5" style={{ width: w }} />
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -152,9 +175,7 @@ export function InvoicePreview({ currentIndex }: { currentIndex: number }) {
 
       {/* Real spreadsheet, read only */}
       <div className="mt-4 overflow-auto rounded-[14px] border border-ggk-line bg-[#f3f3f3] p-[18px]">
-        {isLoading && (
-          <div className="px-2.5 py-10 text-center text-xs text-ggk-muted">Loading…</div>
-        )}
+        {isLoading && <SheetSkeleton />}
         {!isLoading && data && <SheetTable grid={data.grid} />}
       </div>
 

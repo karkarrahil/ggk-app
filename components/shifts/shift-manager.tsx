@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { IconCopy, IconTrash } from "@/components/app/icons";
 import { calculateTotalHours } from "@/lib/calculations";
 import { describeDate, formatTime12, formatHours } from "@/lib/format";
@@ -323,20 +324,29 @@ export function ShiftManager({ currentIndex }: { currentIndex: number }) {
         <div className="min-w-0 overflow-hidden rounded-[14px] border border-ggk-line bg-ggk-card">
           <div className="flex items-center justify-between gap-2 border-b border-ggk-line px-[18px] py-[15px]">
             <div className="min-w-0">
-              <div className="text-[14.5px] font-extrabold text-ggk-ink">
-                {data?.period ? formatPeriodLabel(data.period) : "…"}
-                {index === currentIndex && (
-                  <span className="ml-1.5 font-mono text-[10.5px] font-bold text-ggk-blue">
-                    CURRENT
-                  </span>
-                )}
-              </div>
-              <div className="mt-0.5 text-[12px] text-ggk-muted">
-                {shifts.length} shift{shifts.length === 1 ? "" : "s"} ·{" "}
-                <span className="font-mono font-bold text-ggk-ink">
-                  {formatHours(totalHours)}h
-                </span>
-              </div>
+              {isLoading ? (
+                <>
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="mt-1.5 h-3 w-20" />
+                </>
+              ) : (
+                <>
+                  <div className="text-[14.5px] font-extrabold text-ggk-ink">
+                    {data?.period ? formatPeriodLabel(data.period) : "…"}
+                    {index === currentIndex && (
+                      <span className="ml-1.5 font-mono text-[10.5px] font-bold text-ggk-blue">
+                        CURRENT
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-ggk-muted">
+                    {shifts.length} shift{shifts.length === 1 ? "" : "s"} ·{" "}
+                    <span className="font-mono font-bold text-ggk-ink">
+                      {formatHours(totalHours)}h
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
               <button
@@ -360,11 +370,7 @@ export function ShiftManager({ currentIndex }: { currentIndex: number }) {
           </div>
 
           <div className="max-h-[460px] overflow-auto">
-            {isLoading && (
-              <div className="p-8 text-center text-sm text-ggk-muted">
-                Loading…
-              </div>
-            )}
+            {isLoading && <ShiftListSkeleton />}
             {!isLoading && groups.length === 0 && (
               <div className="p-10 text-center text-sm text-ggk-muted">
                 No shifts in this period. Add one on the left.
@@ -430,6 +436,36 @@ export function ShiftManager({ currentIndex }: { currentIndex: number }) {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Mimics the date-grouped shift list while /api/shifts is loading. */
+function ShiftListSkeleton() {
+  return (
+    <div>
+      {[3, 2].map((rowCount, g) => (
+        <div key={g}>
+          <div className="flex items-center gap-2 border-b border-ggk-line bg-[#F7F9FC] px-[18px] py-[9px]">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-3 w-8" />
+          </div>
+          {Array.from({ length: rowCount }).map((_, r) => (
+            <div
+              key={r}
+              className="flex items-center gap-2.5 border-b border-[#F0F3F8] px-[18px] py-2.5"
+            >
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Skeleton className="h-3.5 w-32" />
+                <Skeleton className="h-3 w-24" />
+              </div>
+              <Skeleton className="h-4 w-9" />
+              <Skeleton className="h-[30px] w-[30px] rounded-lg" />
+              <Skeleton className="h-[30px] w-[30px] rounded-lg" />
+            </div>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }

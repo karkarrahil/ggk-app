@@ -13,6 +13,7 @@ import {
   Cell,
 } from "recharts";
 import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { IconPlus } from "@/components/app/icons";
 import { describeDate, formatHours } from "@/lib/format";
@@ -108,9 +109,13 @@ export function DashboardView({
                 ‹
               </button>
               <div className="min-w-[140px] text-center">
-                <div className="text-[13.5px] font-extrabold text-ggk-ink">
-                  {period ? `${fmtShort(period.startDate)} – ${fmtShort(period.endDate)}` : "…"}
-                </div>
+                {period ? (
+                  <div className="text-[13.5px] font-extrabold text-ggk-ink">
+                    {fmtShort(period.startDate)} – {fmtShort(period.endDate)}
+                  </div>
+                ) : (
+                  <Skeleton className="mx-auto h-4 w-24" />
+                )}
               </div>
               <button
                 type="button"
@@ -146,10 +151,12 @@ export function DashboardView({
 
       {/* Stat cards */}
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Total hours" value={formatHours(totalHours)} hint="this period" />
-        <StatCard label="Shifts" value={String(shifts.length)} hint={`${daysWorked} days worked`} />
-        <StatCard label="Avg / shift" value={shifts.length ? avgShift.toFixed(1) : "0"} hint="hours" />
-        {estPay !== null ? (
+        <StatCard loading={isLoading} label="Total hours" value={formatHours(totalHours)} hint="this period" />
+        <StatCard loading={isLoading} label="Shifts" value={String(shifts.length)} hint={`${daysWorked} days worked`} />
+        <StatCard loading={isLoading} label="Avg / shift" value={shifts.length ? avgShift.toFixed(1) : "0"} hint="hours" />
+        {isLoading ? (
+          <StatCard loading label="Est. earnings" value="" hint="" />
+        ) : estPay !== null ? (
           <StatCard label="Est. earnings" value={`$${estPay.toFixed(2)}`} hint={`@ $${hourlyRate}/hr`} />
         ) : (
           <div className="rounded-[14px] border border-ggk-line bg-ggk-card p-4">
@@ -171,7 +178,8 @@ export function DashboardView({
           </div>
         </div>
         <div className="mt-4 h-[180px]">
-          {chartData.length > 0 && (
+          {isLoading && <ChartSkeleton />}
+          {!isLoading && chartData.length > 0 && (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: -24 }}>
                 <XAxis dataKey="day" tick={{ fontSize: 10, fill: "#8C99B2" }} axisLine={false} tickLine={false} />
@@ -199,7 +207,7 @@ export function DashboardView({
           <div className="text-[15px] font-extrabold text-ggk-ink">Recent shifts</div>
           <Link href="/shifts" className="text-[13px] font-bold text-ggk-blue">View all</Link>
         </div>
-        {isLoading && <div className="px-4 pb-6 text-sm text-ggk-muted">Loading…</div>}
+        {isLoading && <RecentShiftsSkeleton />}
         {!isLoading && recent.length === 0 && (
           <div className="px-4 pb-6 text-sm text-ggk-muted">No shifts in this period.</div>
         )}
@@ -224,12 +232,60 @@ export function DashboardView({
   );
 }
 
-function StatCard({ label, value, hint }: { label: string; value: string; hint: string }) {
+function StatCard({
+  label,
+  value,
+  hint,
+  loading,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  loading?: boolean;
+}) {
   return (
     <div className="rounded-[14px] border border-ggk-line bg-ggk-card p-4">
       <div className="text-[12.5px] font-semibold text-ggk-muted">{label}</div>
-      <div className="mt-1 font-mono text-[28px] font-extrabold text-ggk-ink">{value}</div>
-      <div className="mt-0.5 text-[11.5px] text-ggk-faint">{hint}</div>
+      {loading ? (
+        <>
+          <Skeleton className="mt-1.5 h-7 w-16" />
+          <Skeleton className="mt-1.5 h-3 w-20" />
+        </>
+      ) : (
+        <>
+          <div className="mt-1 font-mono text-[28px] font-extrabold text-ggk-ink">{value}</div>
+          <div className="mt-0.5 text-[11.5px] text-ggk-faint">{hint}</div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Suggests a bar chart's shape without implying real proportions. */
+function ChartSkeleton() {
+  const heights = [45, 70, 55, 90, 60, 30, 75, 50, 85, 45, 65, 35, 95, 55];
+  return (
+    <div className="flex h-full items-end gap-1.5">
+      {heights.map((h, i) => (
+        <Skeleton key={i} className="flex-1 rounded-b-none" style={{ height: `${h}%` }} />
+      ))}
+    </div>
+  );
+}
+
+function RecentShiftsSkeleton() {
+  return (
+    <div>
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="flex items-center gap-3 border-t border-ggk-line px-4 py-2.5">
+          <Skeleton className="h-11 w-11 rounded-xl" />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <Skeleton className="h-3.5 w-28" />
+            <Skeleton className="h-3 w-20" />
+          </div>
+          <Skeleton className="h-4 w-9" />
+        </div>
+      ))}
     </div>
   );
 }
